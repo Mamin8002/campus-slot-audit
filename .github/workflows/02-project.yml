@@ -1,0 +1,62 @@
+name: Project CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Проанализировать расписание и сохранить отчёты
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: '24'
+      - name: Найти пересечения в data/week.json и создать Markdown и JSON
+        run: npm run audit -- --input data/week.json --output dist
+      - name: Показать сформированный отчёт в сводке запуска
+        run: cat dist/audit.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Загрузить отчёты как артефакт запуска
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: schedule-audit
+          path: |
+            dist/audit.md
+            dist/audit.json
+          if-no-files-found: error
+          retention-days: 90
+
+  publish:
+    name: Опубликовать отчёты в GitHub Releases
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Получить файлы, созданные первым заданием
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: schedule-audit
+          path: dist
+      - name: Создать публичный релиз со сводкой, файлами и ссылкой на запуск
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp dist/audit.md release-notes.md
+          printf '\n[Журнал создания отчёта](%s/%s/actions/runs/%s) · [Входное расписание](%s/%s/blob/%s/data/week.json)\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" >> release-notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Campus Slot Audit $GITHUB_REF_NAME" \
+            --notes-file release-notes.md dist/audit.md dist/audit.json

@@ -1,0 +1,12 @@
+{
+  "name": "campus-slot-audit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "audit": "node src/cli.mjs",
+    "test": "node --test --test-reporter=spec tests/audit.test.mjs tests/cli.test.mjs",
+    "test:oracle": "node --test --test-reporter=spec tests/oracle.test.mjs"
+  }
+}
