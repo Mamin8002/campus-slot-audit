@@ -6,7 +6,7 @@ import { renderReport } from '../src/report.mjs';
 
 const sample = JSON.parse(readFileSync(new URL('../data/week.json', import.meta.url), 'utf8'));
 
-test('демонстрационная неделя: все пары, точные интервалы и причины', () => {
+test('контрольное расписание: все пары, точные интервалы и причины', () => {
   const audit = auditSchedule(sample);
   assert.equal(audit.lessons, 8);
   assert.equal(audit.days, 2);
