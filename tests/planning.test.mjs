@@ -61,4 +61,8 @@ test('CLI разбирает новый CSV и выдаёт расписание
   assert.equal(result.remaining.length, 0);
   const next = check(join(dir, 'proposed.json'), join(dir, 'next'));
   assert.equal(next.status, 0, next.stderr);
+  const sameDir = check(join(dir, 'proposed.json'), dir);
+  assert.equal(sameDir.status, 1);
+  assert.match(sameDir.stderr, /другой каталог вывода/);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'audit.json'), 'utf8')).conflicts.length, 1);
 });

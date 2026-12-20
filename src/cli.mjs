@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { ScheduleError } from './audit.mjs';
 import { createReports } from './output.mjs';
@@ -26,6 +26,9 @@ async function run() {
   const inputSha256 = createHash('sha256').update(bytes).digest('hex');
   const { audit, files } = createReports(bytes, values.input, inputSha256);
 
+  if (Object.keys(files).some((name) => relative(values.input, join(values.output, name)) === '')) {
+    throw new ScheduleError('Выберите другой каталог вывода, чтобы сохранить исходное расписание');
+  }
   await mkdir(values.output, { recursive: true });
   for (const [name, content] of Object.entries(files)) {
     await writeFile(join(values.output, name), content);
