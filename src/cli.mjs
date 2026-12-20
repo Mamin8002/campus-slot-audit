@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { TextDecoder, parseArgs } from 'node:util';
-import { ScheduleError, auditSchedule } from './audit.mjs';
-import { renderReport } from './report.mjs';
+import { parseArgs } from 'node:util';
+import { ScheduleError } from './audit.mjs';
+import { createReports } from './output.mjs';
 
-const usage = 'node src/cli.mjs --input расписание.json --output каталог [--fail-on-conflicts]';
+const usage = 'node src/cli.mjs --input файл.csv|файл.json --output каталог [--fail-on-conflicts]';
 
 async function run() {
   const { values } = parseArgs({
@@ -23,18 +23,13 @@ async function run() {
   if (!values.input || !values.output) throw new ScheduleError(`Укажите вход и каталог вывода. ${usage}`);
 
   const bytes = await readFile(values.input);
-  let input;
-  try {
-    input = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-  } catch (error) {
-    throw new ScheduleError(`Ошибка чтения JSON в «${values.input}»: ${error.message}`, { cause: error });
-  }
-  const audit = auditSchedule(input);
   const inputSha256 = createHash('sha256').update(bytes).digest('hex');
+  const { audit, files } = createReports(bytes, values.input, inputSha256);
 
   await mkdir(values.output, { recursive: true });
-  await writeFile(join(values.output, 'audit.json'), JSON.stringify({ inputSha256, ...audit }, null, 2) + '\n');
-  await writeFile(join(values.output, 'audit.md'), renderReport(audit, inputSha256));
+  for (const [name, content] of Object.entries(files)) {
+    await writeFile(join(values.output, name), content);
+  }
   console.log(`Занятий: ${audit.lessons}. Конфликтующих пар: ${audit.conflicts.length}. Отчёты: ${values.output}`);
   return values['fail-on-conflicts'] && audit.conflicts.length > 0 ? 2 : 0;
 }

@@ -8,7 +8,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url));
-const sample = fileURLToPath(new URL('../data/week.json', import.meta.url));
+const sample = fileURLToPath(new URL('./fixtures/overlaps.json', import.meta.url));
 
 function temporaryDirectory(t) {
   const path = mkdtempSync(join(tmpdir(), 'slot-audit-'));

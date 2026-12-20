@@ -99,10 +99,14 @@ function findConflicts(lessons) {
   return conflicts;
 }
 
-export function auditSchedule(input) {
+function parseSchedule(input) {
   if (!Array.isArray(input)) throw new ScheduleError('Ожидается JSON-массив занятий');
   const ids = new Set();
-  const lessons = input.map((row, index) => parseLesson(row, index, ids));
+  return input.map((row, index) => parseLesson(row, index, ids));
+}
+
+export function auditSchedule(input) {
+  const lessons = parseSchedule(input);
   const conflicts = findConflicts(lessons);
   const counts = { room: 0, teacher: 0, group: 0 };
   const involved = new Set();
@@ -117,4 +121,49 @@ export function auditSchedule(input) {
     counts,
     conflicts,
   };
+}
+
+function clock(minute) {
+  return [Math.floor(minute / 60), minute % 60].map((n) => String(n).padStart(2, '0')).join(':');
+}
+
+function nearestSlot(lesson, busy) {
+  const duration = lesson.endMinute - lesson.startMinute;
+  let best;
+  for (let start = 8 * 60; start + duration <= 20 * 60; start += 5) {
+    if (busy.some((other) => start < other.endMinute && other.startMinute < start + duration)) continue;
+    if (best === undefined || Math.abs(start - lesson.startMinute) < Math.abs(best - lesson.startMinute)) {
+      best = start;
+    }
+  }
+  return best;
+}
+
+export function planSchedule(input) {
+  const audit = auditSchedule(input);
+  const lessons = parseSchedule(input);
+  const byId = new Map(lessons.map((lesson) => [lesson.id, lesson]));
+  const moves = [];
+  for (const { ids } of audit.conflicts) {
+    const pair = ids.map((id) => byId.get(id));
+    if (pair[0].endMinute <= pair[1].startMinute || pair[1].endMinute <= pair[0].startMinute) continue;
+    // Keep the earlier lesson when possible. A move must fit the entire current schedule.
+    pair.sort((a, b) => b.startMinute - a.startMinute || compareText(b.id, a.id));
+    for (const lesson of pair) {
+      const busy = lessons.filter((other) => other !== lesson && other.date === lesson.date
+        && resources.some((kind) => lesson[kind] === other[kind]));
+      const start = nearestSlot(lesson, busy);
+      if (start === undefined) continue;
+      const end = start + lesson.endMinute - lesson.startMinute;
+      moves.push({
+        id: lesson.id, date: lesson.date, from: lesson.start, until: lesson.end,
+        start: clock(start), end: clock(end),
+      });
+      Object.assign(lesson, { startMinute: start, endMinute: end, start: clock(start), end: clock(end) });
+      break;
+    }
+  }
+  const schedule = input.map((row, i) => ({ ...row, start: lessons[i].start, end: lessons[i].end }));
+  const remaining = auditSchedule(schedule).conflicts;
+  return { audit, moves, schedule, remaining };
 }

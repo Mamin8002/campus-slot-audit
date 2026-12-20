@@ -4,7 +4,7 @@ import test from 'node:test';
 import { auditSchedule, ScheduleError } from '../src/audit.mjs';
 import { renderReport } from '../src/report.mjs';
 
-const sample = JSON.parse(readFileSync(new URL('../data/week.json', import.meta.url), 'utf8'));
+const sample = JSON.parse(readFileSync(new URL('./fixtures/overlaps.json', import.meta.url), 'utf8'));
 
 test('контрольное расписание: все пары, точные интервалы и причины', () => {
   const audit = auditSchedule(sample);

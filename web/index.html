@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Проверка расписания · Campus Slot Audit</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <strong><span class="mark" aria-hidden="true">▦</span> Campus Slot Audit</strong>
+    <a href="https://github.com/Mamin8002/campus-slot-audit">Код и инструкция ↗</a>
+  </div></header>
+  <main class="wrap">
+    <h1>Проверка расписания</h1>
+    <p class="lead">Найдите накладки у групп, преподавателей и аудиторий. Получите расписание с предложенными переносами.</p>
+    <section class="actions">
+      <label class="picker">Отчёты Project CI <select id="reports" aria-label="Готовые отчёты"></select></label>
+      <button id="pick" class="primary">Открыть свой файл</button>
+      <input id="file" type="file" accept=".json,.csv" hidden>
+      <button id="paste">Вставить данные</button>
+    </section>
+    <form id="form" hidden>
+      <label for="text">Расписание в CSV или JSON</label>
+      <textarea id="text" rows="6" spellcheck="false" required></textarea>
+      <button class="primary">Проверить расписание</button>
+    </form>
+    <p class="hint">Ваши файлы обрабатываются в браузере. <a href="sample.csv" download>Скачать образец CSV</a></p>
+    <p id="error" role="alert" hidden></p>
+    <article id="result" hidden>
+      <div class="bar provenance"><strong id="source"></strong><a id="origin" target="_blank" rel="noopener"></a></div>
+      <div class="stats">
+        <div>Занятий<b id="lessons"></b></div>
+        <div>Конфликтующих пар<b id="before"></b></div>
+        <div>Переносов<b id="moved"></b></div>
+        <div>Пар после проверки<b id="after"></b></div>
+      </div>
+      <nav id="downloads" aria-label="Скачать файлы"></nav>
+      <h2>Где пересекаются занятия</h2>
+      <div id="conflicts"></div>
+      <h2>Предложенные переносы</h2>
+      <p class="hint">Поиск в пределах дня с 08:00 до 20:00 с шагом 5 минут. Длительность и ресурсы сохраняются.</p>
+      <div id="moves"></div>
+      <p id="outcome"></p>
+      <details><summary>Проверить источник и контрольную сумму</summary><p id="digest"></p></details>
+    </article>
+    <noscript>Для проверки файла включите JavaScript или откройте отчёты в GitHub Releases.</noscript>
+  </main>
+</body>
+</html>

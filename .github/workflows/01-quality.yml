@@ -22,8 +22,12 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Проверить известные конфликты, ошибочный ввод и выходные файлы CLI
+      - name: Проверить CSV, JSON, переносы, ошибочный ввод и CLI
         run: npm test
+      - name: Проверить синтаксис браузерного приложения и собрать все отчёты
+        run: |
+          node --check web/app.js
+          npm run project
 
   reference:
     name: Сверка с независимой поминутной моделью

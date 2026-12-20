@@ -4,7 +4,7 @@ function cell(value) {
   return value.replace(/[&<>`|*_\[\]\\~]/g, (character) => `&#${character.codePointAt(0)};`);
 }
 
-export function renderReport(audit, inputDigest) {
+export function renderReport(audit, inputDigest, plan) {
   const lines = [
     '# Аудит учебного расписания',
     '',
@@ -22,7 +22,7 @@ export function renderReport(audit, inputDigest) {
     lines.push('Пересечений по аудиториям, преподавателям и группам не найдено.', '');
   } else {
     lines.push(
-      '## Какие занятия перенести',
+      '## Пересечения исходного расписания',
       '',
       '| Дата | Пересечение | Минуты | ID занятий | Причины |',
       '| --- | --- | ---: | --- | --- |',
@@ -32,6 +32,20 @@ export function renderReport(audit, inputDigest) {
       lines.push(`| ${date} | ${start}–${end} | ${minutes} | ${ids.map((id) => `\`${id}\``).join(', ')} | ${detail} |`);
     }
     lines.push('');
+  }
+  if (plan) {
+    lines.push('## Проверка после переносов', '',
+      `Переносов: **${plan.moves.length}**. Осталось конфликтующих пар: **${plan.remaining.length}**.`, '');
+    if (plan.moves.length) {
+      lines.push('| Занятие | Дата | Было | Предложено |', '| --- | --- | --- | --- |');
+      for (const move of plan.moves) {
+        lines.push(`| \`${move.id}\` | ${move.date} | ${move.from}–${move.until} | ${move.start}–${move.end} |`);
+      }
+      lines.push('');
+    }
+    if (plan.remaining.length) {
+      lines.push('Требуют ручного решения: ' + plan.remaining.map(({ ids }) => ids.join(' / ')).join(', '), '');
+    }
   }
   lines.push(`SHA-256 входного файла: \`${inputDigest}\``, '');
   return lines.join('\n');
